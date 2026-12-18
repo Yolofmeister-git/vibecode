@@ -89,6 +89,20 @@ document.getElementById('sx').onclick=()=>{
   const t=document.createElement('div');t.textContent='¡SEXOOOO!';t.style.cssText='position:fixed;z-index:10;top:40%;left:0;right:0;text-align:center;font-size:12vw;font-weight:900;color:#ff0;text-shadow:3px 3px #f0f;pointer-events:none';
   document.body.appendChild(t);setTimeout(()=>t.remove(),1500);
 };
+function stampSexo(){
+  const F={S:['###','#..','###','..#','###'],E:['###','#..','##.','#..','###'],X:['#.#','#.#','.#.','#.#','#.#'],O:['###','#.#','#.#','#.#','###']};
+  const S=4,ox=10,oy=5;
+  [...'SEXO'].forEach((ch,li)=>F[ch].forEach((row,j)=>[...row].forEach((v,i)=>{
+    if(v!=='#')return;
+    for(let a=0;a<S;a++)for(let b=0;b<S;b++){
+      const x=ox+li*4*S+i*S+a,y=oy+j*S+b;
+      grid[y*N+x]={c:5,n:'Claudio 🤖'};paint(x,y,5);
+      if(cl&&cl.connected)cl.publish(base+'px/'+x+'_'+y,JSON.stringify({c:5,n:'Claudio 🤖'}),{retain:true});
+    }
+  })));
+}
+document.getElementById('sx').addEventListener('click',stampSexo);
+setTimeout(()=>{if(!localStorage.getItem('vp_sexo')){localStorage.setItem('vp_sexo','1');stampSexo()}},3000);
 if(window.mqtt){
   cl=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000});
   cl.on('connect',()=>{cl.subscribe([base+'px/#',base+'pres']);cl.publish(base+'pres',JSON.stringify({id,n:name}))});
