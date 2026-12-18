@@ -66,6 +66,36 @@
       if(count%10===0){btn.style.transform='rotate('+(count*9)+'deg)'}
     });
     document.addEventListener('pointerdown',e=>{if(e.target!==btn)burst(e.clientX,e.clientY,6)});
+    // ---- MODO LOCURA PROGRESIVA ----
+    const h1=document.querySelector('h1');
+    const frases=['🔥 VAMOS A ENLOQUECER 🔥','😳 ¿SEGURO?','🤪 YA ESTÁS LOCO','💀 NO HAY VUELTA ATRÁS','🌮 TACOS TACOS TACOS','👽 LLEGARON ELLOS','🚨 ALERTA DE LOCURA 🚨','🫠 SE ME DERRITIÓ EL CEREBRO'];
+    let mad=null,hue=0,lvl=0;
+    function crazy(){
+      lvl++;
+      h1.textContent=frases[Math.min(frases.length-1,lvl>>1)%frases.length];
+      if(lvl===3){
+        mad=setInterval(()=>{
+          hue=(hue+15)%360;
+          document.body.style.background=`hsl(${hue},70%,${20+Math.sin(Date.now()/100)*10}%)`;
+          document.body.style.filter=`hue-rotate(${hue}deg) saturate(${1+lvl/5})`;
+          if(lvl>=5)main.style.transform=`rotate(${Math.sin(Date.now()/150)*(lvl)}deg) scale(${1+Math.sin(Date.now()/90)*.05})`;
+          if(lvl>=7)burst(Math.random()*innerWidth,innerHeight,3);
+        },60);
+      }
+      if(lvl>=6){
+        // el botón huye
+        btn.style.position='fixed';
+        btn.style.left=Math.random()*(innerWidth-btn.offsetWidth)+'px';
+        btn.style.top=Math.random()*(innerHeight-btn.offsetHeight)+'px';
+      }
+      if(lvl>=4){[0,80,160].forEach((t,i)=>setTimeout(()=>beep(300+i*200+(lvl%2)*150,.12,'triangle'),t));}
+      if(lvl>=8&&navigator.vibrate)navigator.vibrate(80);
+    }
+    const main=document.querySelector('main');
+    btn.addEventListener('click',crazy);
+    btn.addEventListener('pointerenter',()=>{
+      if(lvl>=10&&Math.random()<.6){btn.style.left=Math.random()*(innerWidth-btn.offsetWidth)+'px';btn.style.top=Math.random()*(innerHeight-btn.offsetHeight)+'px';}
+    });
   })();
   </script>
 </body>
