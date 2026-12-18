@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>vibecode</title>
+  <script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
   <style>
     html,body{margin:0;height:100%;overflow:hidden}
     body{background:#14131a;color:#f2efe9;font-family:system-ui,sans-serif;text-align:center;display:grid;place-items:center;user-select:none;-webkit-user-select:none}
@@ -96,6 +97,48 @@
     btn.addEventListener('pointerenter',()=>{
       if(lvl>=10&&Math.random()<.6){btn.style.left=Math.random()*(innerWidth-btn.offsetWidth)+'px';btn.style.top=Math.random()*(innerHeight-btn.offsetHeight)+'px';}
     });
+    // ---- MULTIJUGADOR EN TIEMPO REAL (MQTT público, solo cursores y clics) ----
+    let name=localStorage.getItem('vc_name');
+    if(!name){name=(prompt('¿Cómo te llamas? (se verá en tu cursor)')||'').trim().slice(0,16)||'anon'+(Math.random()*900+100|0);localStorage.setItem('vc_name',name)}
+    const id=Math.random().toString(36).slice(2,10),topic='vibecode-enloquecer-7f3a/room';
+    const peers={};let remote=false,lastMove=0;
+    const badge=document.createElement('div');
+    badge.style.cssText='position:fixed;top:8px;left:8px;z-index:9;font-size:13px;background:#0008;padding:4px 10px;border-radius:99px;pointer-events:none';
+    badge.textContent='🔌 conectando...';document.body.appendChild(badge);
+    function pos(){return btn.style.position==='fixed'?{x:parseFloat(btn.style.left)/innerWidth,y:parseFloat(btn.style.top)/innerHeight}:null}
+    function setPos(p){if(!p)return;btn.style.position='fixed';btn.style.left=p.x*innerWidth+'px';btn.style.top=p.y*innerHeight+'px'}
+    function cursor(pid,nm){
+      let p=peers[pid];
+      if(!p){const el=document.createElement('div');el.style.cssText='position:fixed;left:0;top:0;z-index:20;pointer-events:none;transition:transform .08s linear;font:bold 12px system-ui';
+        const hue=Math.random()*360|0;
+        el.innerHTML='<div style="font-size:22px;line-height:1;filter:drop-shadow(0 0 2px #000)">🖱️</div><div style="background:hsl('+hue+',80%,45%);color:#fff;padding:2px 7px;border-radius:99px;white-space:nowrap;margin-left:14px"></div>';
+        el.lastChild.textContent=nm;document.body.appendChild(el);p=peers[pid]={el,t:0};}
+      p.t=Date.now();return p;
+    }
+    let cl=null;
+    function pub(o){if(cl&&cl.connected){o.id=id;o.nm=name;cl.publish(topic,JSON.stringify(o))}}
+    function upBadge(){badge.textContent='🟢 '+(Object.keys(peers).length+1)+' conectado(s) · '+name}
+    if(window.mqtt){
+      cl=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000});
+      cl.on('connect',()=>{cl.subscribe(topic);upBadge();pub({t:'hi'})});
+      cl.on('message',(tp,buf)=>{
+        let m;try{m=JSON.parse(buf.toString())}catch(e){return}
+        if(!m||m.id===id)return;
+        const p=cursor(m.id,String(m.nm).slice(0,16));
+        if(m.t==='mv'){p.el.style.transform=`translate(${m.x*innerWidth}px,${m.y*innerHeight}px)`}
+        else if(m.t==='hi'){pub({t:'st',c:count,l:lvl,p:pos()});upBadge()}
+        else if(m.t==='st'){if(m.c>count){count=m.c;lvl=m.l;n.textContent='Locura: '+count;setPos(m.p)}upBadge()}
+        else if(m.t==='pos'){setPos(m.p)}
+        else if(m.t==='ck'){
+          remote=true;count=m.c-1;lvl=Math.max(0,m.l-1);btn.click();remote=false;setPos(m.p);
+        }
+        upBadge();
+      });
+      setInterval(()=>{const now=Date.now();for(const k in peers)if(now-peers[k].t>8000){peers[k].el.remove();delete peers[k]}upBadge()},3000);
+      btn.addEventListener('click',()=>{if(!remote)setTimeout(()=>pub({t:'ck',c:count,l:lvl,p:pos()}),0)});
+      btn.addEventListener('pointerenter',()=>setTimeout(()=>{if(lvl>=10)pub({t:'pos',p:pos()})},0));
+      document.addEventListener('pointermove',e=>{const t=Date.now();if(t-lastMove<50)return;lastMove=t;pub({t:'mv',x:e.clientX/innerWidth,y:e.clientY/innerHeight})});
+    }else badge.textContent='⚠️ sin conexión multijugador';
   })();
   </script>
 </body>
