@@ -23,6 +23,7 @@ body{display:flex;flex-direction:column}
 <div id="top">
   <b>🎨 vibecode place v2</b>
   <span id="who"></span>
+  <button id="sx">🎉 SEXOOO</button>
   <span><button id="zo">−</button> <button id="zi">+</button></span>
 </div>
 <div id="wrap"><canvas id="cv"></canvas></div>
@@ -79,6 +80,15 @@ cv.addEventListener('click',e=>{
 });
 function upWho(){const k=Object.keys(peers);who.textContent='🟢 '+(k.length+1)+' en línea · '+name}
 upWho();
+document.getElementById('sx').onclick=()=>{
+  const e=['🎉','🔥','🌮','💃','🕺','🤪','✨'];
+  for(let i=0;i<40;i++){const s=document.createElement('div');s.textContent=e[i%e.length];
+  s.style.cssText='position:fixed;z-index:9;font-size:'+(20+Math.random()*30)+'px;left:'+Math.random()*100+'vw;top:-50px;transition:transform 2.5s ease-in,opacity 2.5s;pointer-events:none';
+  document.body.appendChild(s);requestAnimationFrame(()=>{s.style.transform='translateY('+(innerHeight+100)+'px) rotate('+(Math.random()*720)+'deg)';s.style.opacity=.3});
+  setTimeout(()=>s.remove(),2600)}
+  const t=document.createElement('div');t.textContent='¡SEXOOOO!';t.style.cssText='position:fixed;z-index:10;top:40%;left:0;right:0;text-align:center;font-size:12vw;font-weight:900;color:#ff0;text-shadow:3px 3px #f0f;pointer-events:none';
+  document.body.appendChild(t);setTimeout(()=>t.remove(),1500);
+};
 if(window.mqtt){
   cl=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000});
   cl.on('connect',()=>{cl.subscribe([base+'px/#',base+'pres']);cl.publish(base+'pres',JSON.stringify({id,n:name}))});
